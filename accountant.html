@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accountant Dashboard - School Management</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .welcome-section h1 {
+            color: #333;
+            font-size: 2.2rem;
+            margin-bottom: 5px;
+        }
+
+        .welcome-section p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            transition: transform 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef5350 0%, #e53935 100%);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #ffa726 0%, #fb8c00 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #66bb6a 0%, #4caf50 100%);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%);
+        }
+
+        .stat-card .icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .stat-card h3 {
+            font-size: 2rem;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .stat-card p {
+            color: #666;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .nav-tabs button {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .nav-tabs button.active {
+            background: white;
+            color: #667eea;
+            border-color: white;
+        }
+
+        .nav-tabs button:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0;
+        }
+
+        .table th, .table td {
+            padding: 15px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .table th {
+            background: #f8f9fa;
+            font-weight: 700;
+            color: #333;
+            position: sticky;
+            top: 0;
+        }
+
+        .table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Status Badges */
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-badge.paid {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+
+        .status-badge.pending {
+            background: #fff3c4;
+            color: #f57c00;
+        }
+
+        .status-badge.overdue {
+            background: #ffcdd2;
+            color: #d32f2f;
+        }
+
+        /* Form Elements */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #4caf50;
+        }
+
+        /* Alert Messages */
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background: #cce7ff;
+            color: #004085;
+            border: 1px solid #b3d9ff;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            position: relative;
+            animation: slideIn 0.3s;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%);
+            color: white;
+            padding: 20px 25px;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .close {
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: opacity 0.3s;
+        }
+
+        .close:hover {
+            opacity: 1;
+        }
+
+        /* Analysis Cards */
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .analysis-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 5px solid #4caf50;
+        }
+
+        .analysis-card h4 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .analysis-card .amount {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #4caf50;
+        }
+
+        .analysis-card .detail {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        /* Payment Form */
+        .payment-form {
+            background: #f0f8ff;
+            padding: 25px;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+
+        .payment-summary {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border: 1px solid #e0e0e0;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+
+            .nav-tabs {
+                justify-content: flex-start;
+                overflow-x: auto;
+                padding-bottom: 10px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="welcome-section">
+                <h1 id="welcomeMessage">Welcome, Accountant!</h1>
+                <p>Manage school finances and fee collection</p>
+            </div>
+            <div class="header-actions">
+                <a href="index.html" class="btn btn-secondary">🏠 Home</a>
+                <button class="btn btn-danger" onclick="logout()">🚪 Logout</button>
+            </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="icon">💰</span>
+                <h3 id="totalFeesCollected">₹0</h3>
+                <p>Total Collected</p>
+            </div>
+            <div class="stat-card">
+                <span class="icon">⏳</span>
+                <h3 id="totalFeesPending">₹0</h3>
+                <p>Total Pending</p>
+            </div>
+            <div class="stat-card">
+                <span class="icon">📊</span>
+                <h3 id="collectionRate">0%</h3>
+                <p>Collection Rate</p>
+            </div>
+            <div class="stat-card">
+                <span class="icon">🚨</span>
+                <h3 id="overdueCount">0</h3>
+                <p>Overdue Students</p>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="nav-tabs">
+            <button class="active" onclick="showTab(event, 'fees')">💰 Fee Collection</button>
+            <button onclick="showTab(event, 'analysis')">📊 Analysis</button>
+            <button onclick="showTab(event, 'reports')">📈 Reports</button>
+            <button onclick="showTab(event, 'reminders')">📧 Reminders</button>
+        </div>
+
+        <!-- Alert Section -->
+        <div id="alertSection"></div>
+
+        <!-- Fee Collection Tab -->
+        <div id="fees" class="tab-content">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h2>💰 Fee Collection Management</h2>
+                    <div>
+                        <select id="feeClassFilter" onchange="filterFees()" style="margin-right: 15px; padding: 8px; border-radius: 6px; border: 2px solid #ddd;">
+                            <option value="">All Classes</option>
+                        </select>
+                        <button class="btn" onclick="showModal('collectFeeModal')">Collect Fee</button>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Class</th>
+                                <th>Total Fees</th>
+                                <th>Paid</th>
+                                <th>Due</th>
+                                <th>Status</th>
+                                <th>Last Payment</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="feesTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analysis Tab -->
+        <div id="analysis" class="tab-content hidden">
+            <div class="card">
+                <h2>📊 Financial Analysis</h2>
+                
+                <div class="analysis-grid" id="analysisGrid">
+                    <!-- Analysis cards will be populated here -->
+                </div>
+
+                <div style="margin: 30px 0;">
+                    <h3>Class-wise Fee Analysis</h3>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Class</th>
+                                    <th>Total Students</th>
+                                    <th>Total Fees</th>
+                                    <th>Collected</th>
+                                    <th>Pending</th>
+                                    <th>Collection %</th>
+                                </tr>
+                            </thead>
+                            <tbody id="classAnalysisTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Tab -->
+        <div id="reports" class="tab-content hidden">
+            <div class="card">
+                <h2>📈 Financial Reports</h2>
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Report Type:</label>
+                        <select id="reportType">
+                            <option value="daily">Daily Collection</option>
+                            <option value="weekly">Weekly Summary</option>
+                            <option value="monthly">Monthly Report</option>
+                            <option value="overdue">Overdue Report</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Date From:</label>
+                        <input type="date" id="dateFrom">
+                    </div>
+                    <div class="form-group">
+                        <label>Date To:</label>
+                        <input type="date" id="dateTo">
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin: 30px 0;">
+                    <button class="btn btn-success" onclick="generateReport()">Generate Report</button>
+                    <button class="btn btn-secondary" onclick="exportReport()">Export PDF</button>
+                </div>
+
+                <div id="reportResults" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- Reminders Tab -->
+        <div id="reminders" class="tab-content hidden">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h2>📧 Fee Reminders</h2>
+                    <button class="btn" onclick="sendBulkReminders()">Send Bulk Reminders</button>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Filter by Status:</label>
+                        <select id="reminderFilter" onchange="filterReminders()">
+                            <option value="all">All Students</option>
+                            <option value="pending">Pending Only</option>
+                            <option value="overdue">Overdue Only</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Days Overdue:</label>
+                        <select id="overdueFilter" onchange="filterReminders()">
+                            <option value="all">All</option>
+                            <option value="7">7+ Days</option>
+                            <option value="15">15+ Days</option>
+                            <option value="30">30+ Days</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Class</th>
+                                <th>Due Amount</th>
+                                <th>Days Overdue</th>
+                                <th>Parent Phone</th>
+                                <th>Last Reminder</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="remindersTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Collect Fee Modal -->
+    <div id="collectFeeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Collect Fee Payment</h3>
+                <span class="close" onclick="hideModal('collectFeeModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="collectFeeForm">
+                    <div class="form-group">
+                        <label>Select Student:</label>
+                        <select id="studentSelect" required onchange="loadStudentFeeDetails()">
+                            <option value="">Choose Student</option>
+                        </select>
+                    </div>
+                    
+                    <div id="studentFeeDetails" style="display: none;">
+                        <div class="payment-summary">
+                            <h4>Fee Details</h4>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+                                <div>
+                                    <strong>Total Fees:</strong>
+                                    <div id="totalFeesAmount">₹0</div>
+                                </div>
+                                <div>
+                                    <strong>Paid Amount:</strong>
+                                    <div id="paidFeesAmount">₹0</div>
+                                </div>
+                                <div>
+                                    <strong>Due Amount:</strong>
+                                    <div id="dueFeesAmount">₹0</div>
+                                </div>
+                                <div>
+                                    <strong>Status:</strong>
+                                    <div id="feeStatus">Pending</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="payment-form">
+                            <div class="form-group">
+                                <label>Payment Amount:</label>
+                                <input type="number" id="paymentAmount" min="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Payment Method:</label>
+                                <select id="paymentMethod" required>
+                                    <option value="cash">Cash</option>
+                                    <option value="cheque">Cheque</option>
+                                    <option value="online">Online Transfer</option>
+                                    <option value="card">Card Payment</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Receipt Number:</label>
+                                <input type="text" id="receiptNumber" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Notes:</label>
+                                <textarea id="paymentNotes" rows="3" placeholder="Additional notes..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 15px; justify-content: end; margin-top: 20px;">
+                        <button type="button" class="btn btn-secondary" onclick="hideModal('collectFeeModal')">Cancel</button>
+                        <button type="submit" class="btn btn-success">Collect Payment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Supabase Configuration
+        const SUPABASE_URL = 'https://your-project.supabase.co'
+        const SUPABASE_ANON_KEY = 'your-anon-key'
+        const { createClient } = supabase
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+
+        // Global Variables
+        let currentUser = null;
+        let allStudents = [];
+        let feeRecords = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthAndLoadData();
+        });
+
+        function checkAuthAndLoadData() {
+            const userData = localStorage.getItem('currentUser');
+            if (!userData) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            currentUser = JSON.parse(userData);
+            if (currentUser.role !== 'accountant') {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            document.getElementById('welcomeMessage').textContent = `Welcome, ${currentUser.full_name}!`;
+            
+            // Set today's date for report filters
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('dateTo').value = today;
+            
+            const lastWeek = new Date();
+            lastWeek.setDate(lastWeek.getDate() - 7);
+            document.getElementById('dateFrom').value = lastWeek.toISOString().split('T')[0];
+
+            // Add event listeners
+            document.getElementById('collectFeeForm').addEventListener('submit', collectFeePayment);
+            
+            loadDashboardData();
+        }
+
+        function loadDashboardData() {
+            try {
+                // Load demo data
+                createDemoFeeData();
+                
+                allStudents = JSON.parse(localStorage.getItem('demoStudents') || '[]');
+                feeRecords = JSON.parse(localStorage.getItem('feeRecords') || '[]');
+                
+                // Calculate statistics
+                calculateStatistics();
+                
+                // Populate filters and tables
+                populateFilters();
+                loadFeesTable();
+                loadAnalysisData();
+                loadRemindersTable();
+                populateStudentSelect();
+                
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                showAlert('Error loading data. Please refresh the page.', 'error');
+            }
+        }
+
+        function createDemoFeeData() {
+            if (!localStorage.getItem('feeRecords')) {
+                const students = JSON.parse(localStorage.getItem('demoStudents') || '[]');
+                
+                if (students.length === 0) {
+                    // Create demo students if none exist
+                    const demoStudents = [
+                        { id: '1', student_name: 'Aarav Patel', class: '10A', roll_number: '101', parent_name: 'Amit Patel', parent_phone: '9876543210' },
+                        { id: '2', student_name: 'Priya Sharma', class: '10A', roll_number: '102', parent_name: 'Suresh Sharma', parent_phone: '9876543211' },
+                        { id: '3', student_name: 'Rohit Kumar', class: '9B', roll_number: '201', parent_name: 'Rajesh Kumar', parent_phone: '9876543212' },
+                        { id: '4', student_name: 'Sneha Gupta', class: '9B', roll_number: '202', parent_name: 'Vikash Gupta', parent_phone: '9876543213' },
+                        { id: '5', student_name: 'Arjun Singh', class: '12th', roll_number: '301', parent_name: 'Ravi Singh', parent_phone: '9876543214' }
+                    ];
+                    localStorage.setItem('demoStudents', JSON.stringify(demoStudents));
+                    allStudents = demoStudents;
+                }
+
+                const demoFeeRecords = allStudents.map(student => {
+                    const paidAmount = Math.floor(Math.random() * 5000);
+                    return {
+                        id: student.id,
+                        student_id: student.id,
+                        student_name: student.student_name,
+                        class: student.class,
+                        total_fees: 5000,
+                        paid_fees: paidAmount,
+                        due_fees: 5000 - paidAmount,
+                        status: paidAmount === 5000 ? 'paid' : paidAmount > 3000 ? 'pending' : 'overdue',
+                        last_payment_date: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                        payment_method: 'cash',
+                        created_at: new Date().toISOString()
+                    };
+                });
+
+                localStorage.setItem('feeRecords', JSON.stringify(demoFeeRecords));
+            }
+        }
+
+        function calculateStatistics() {
+            const totalCollected = feeRecords.reduce((sum, record) => sum + (record.paid_fees || 0), 0);
+            const totalPending = feeRecords.reduce((sum, record) => sum + (record.due_fees || 0), 0);
+            const totalFees = feeRecords.reduce((sum, record) => sum + (record.total_fees || 0), 0);
+            const overdueCount = feeRecords.filter(record => record.status === 'overdue').length;
+            const collectionRate = totalFees > 0 ? ((totalCollected / totalFees) * 100).toFixed(1) : 0;
+
+            document.getElementById('totalFeesCollected').textContent = `₹${totalCollected.toLocaleString()}`;
+            document.getElementById('totalFeesPending').textContent = `₹${totalPending.toLocaleString()}`;
+            document.getElementById('collectionRate').textContent = `${collectionRate}%`;
+            document.getElementById('overdueCount').textContent = overdueCount;
+        }
+
+        function populateFilters() {
+            const classes = [...new Set(allStudents.map(s => s.class))];
+            
+            const classFilter = document.getElementById('feeClassFilter');
+            if (classFilter) {
+                classFilter.innerHTML = '<option value="">All Classes</option>';
+                classes.forEach(cls => {
+                    classFilter.innerHTML += `<option value="${cls}">${cls}</option>`;
+                });
+            }
+        }
+
+        function populateStudentSelect() {
+            const select = document.getElementById('studentSelect');
+            select.innerHTML = '<option value="">Choose Student</option>';
+            
+            allStudents.forEach(student => {
+                const feeRecord = feeRecords.find(f => f.student_id === student.id);
+                const dueAmount = feeRecord ? feeRecord.due_fees : 5000;
+                select.innerHTML += `<option value="${student.id}">${student.student_name} - ${student.class} (Due: ₹${dueAmount})</option>`;
+            });
+        }
+
+        function loadFeesTable() {
+            const classFilter = document.getElementById('feeClassFilter')?.value;
+            let filteredRecords = feeRecords;
+            
+            if (classFilter) {
+                filteredRecords = feeRecords.filter(record => record.class === classFilter);
+            }
+
+            const tbody = document.getElementById('feesTable');
+            tbody.innerHTML = '';
+
+            filteredRecords.forEach(record => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${record.student_name}</strong></td>
+                        <td>${record.class}</td>
+                        <td>₹${(record.total_fees || 0).toLocaleString()}</td>
+                        <td>₹${(record.paid_fees || 0).toLocaleString()}</td>
+                        <td>₹${(record.due_fees || 0).toLocaleString()}</td>
+                        <td><span class="status-badge ${record.status}">${record.status.toUpperCase()}</span></td>
+                        <td>${new Date(record.last_payment_date).toLocaleDateString()}</td>
+                        <td>
+                            <button class="btn" style="padding: 8px 15px; font-size: 12px;" onclick="collectFeeForStudent('${record.student_id}')">
+                                Collect
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            if (filteredRecords.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align: center; color: #666; padding: 40px;">
+                            No fee records found.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        function loadAnalysisData() {
+            // Class-wise analysis
+            const classAnalysis = {};
+            
+            feeRecords.forEach(record => {
+                if (!classAnalysis[record.class]) {
+                    classAnalysis[record.class] = {
+                        students: 0,
+                        totalFees: 0,
+                        collected: 0,
+                        pending: 0
+                    };
+                }
+                
+                classAnalysis[record.class].students++;
+                classAnalysis[record.class].totalFees += record.total_fees || 0;
+                classAnalysis[record.class].collected += record.paid_fees || 0;
+                classAnalysis[record.class].pending += record.due_fees || 0;
+            });
+
+            // Populate analysis grid
+            const analysisGrid = document.getElementById('analysisGrid');
+            analysisGrid.innerHTML = '';
+
+            Object.keys(classAnalysis).forEach(className => {
+                const data = classAnalysis[className];
+                const collectionRate = data.totalFees > 0 ? ((data.collected / data.totalFees) * 100).toFixed(1) : 0;
+                
+                analysisGrid.innerHTML += `
+                    <div class="analysis-card">
+                        <h4>Class ${className}</h4>
+                        <div class="amount">₹${data.collected.toLocaleString()}</div>
+                        <div class="detail">${data.students} students • ${collectionRate}% collected</div>
+                        <div class="detail">Pending: ₹${data.pending.toLocaleString()}</div>
+                    </div>
+                `;
+            });
+
+            // Populate class analysis table
+            const tbody = document.getElementById('classAnalysisTable');
+            tbody.innerHTML = '';
+
+            Object.keys(classAnalysis).forEach(className => {
+                const data = classAnalysis[className];
+                const collectionRate = data.totalFees > 0 ? ((data.collected / data.totalFees) * 100).toFixed(1) : 0;
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${className}</strong></td>
+                        <td>${data.students}</td>
+                        <td>₹${data.totalFees.toLocaleString()}</td>
+                        <td>₹${data.collected.toLocaleString()}</td>
+                        <td>₹${data.pending.toLocaleString()}</td>
+                        <td>${collectionRate}%</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function loadRemindersTable() {
+            const filter = document.getElementById('reminderFilter')?.value || 'all';
+            
+            let filteredRecords = feeRecords;
+            
+            if (filter === 'pending') {
+                filteredRecords = filteredRecords.filter(r => r.status === 'pending');
+            } else if (filter === 'overdue') {
+                filteredRecords = filteredRecords.filter(r => r.status === 'overdue');
+            }
+
+            const tbody = document.getElementById('remindersTable');
+            tbody.innerHTML = '';
+
+            filteredRecords.filter(record => (record.due_fees || 0) > 0).forEach(record => {
+                const student = allStudents.find(s => s.id === record.student_id);
+                const daysOverdue = Math.floor((new Date() - new Date(record.last_payment_date)) / (1000 * 60 * 60 * 24));
+                const lastReminder = "Not sent"; // Demo data
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${record.student_name}</strong></td>
+                        <td>${record.class}</td>
+                        <td>₹${(record.due_fees || 0).toLocaleString()}</td>
+                        <td>${daysOverdue} days</td>
+                        <td>${student ? student.parent_phone : 'N/A'}</td>
+                        <td>${lastReminder}</td>
+                        <td>
+                            <button class="btn" style="padding: 8px 15px; font-size: 12px;" onclick="sendReminder('${record.student_id}')">
+                                Send Reminder
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            if (filteredRecords.filter(record => (record.due_fees || 0) > 0).length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #666; padding: 40px;">
+                            No pending fee records found.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Tab Management
+        function showTab(event, tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.remove('hidden');
+            
+            // Update active tab button
+            document.querySelectorAll('.nav-tabs button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Load tab-specific data
+            if (tabName === 'fees') {
+                loadFeesTable();
+            } else if (tabName === 'analysis') {
+                loadAnalysisData();
+            } else if (tabName === 'reminders') {
+                loadRemindersTable();
+            }
+        }
+
+        // Modal Management
+        function showModal(modalId) {
+            document.getElementById(modalId).style.display = 'block';
+            
+            if (modalId === 'collectFeeModal') {
+                generateReceiptNumber();
+            }
+        }
+
+        function hideModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+            document.getElementById('studentFeeDetails').style.display = 'none';
+            const form = document.querySelector(`#${modalId} form`);
+            if (form) form.reset();
+        }
+
+        // Fee Collection Functions
+        function collectFeeForStudent(studentId) {
+            showModal('collectFeeModal');
+            document.getElementById('studentSelect').value = studentId;
+            loadStudentFeeDetails();
+        }
+
+        function loadStudentFeeDetails() {
+            const studentId = document.getElementById('studentSelect').value;
+            if (!studentId) {
+                document.getElementById('studentFeeDetails').style.display = 'none';
+                return;
+            }
+
+            const feeRecord = feeRecords.find(f => f.student_id === studentId);
+            if (feeRecord) {
+                document.getElementById('totalFeesAmount').textContent = `₹${(feeRecord.total_fees || 0).toLocaleString()}`;
+                document.getElementById('paidFeesAmount').textContent = `₹${(feeRecord.paid_fees || 0).toLocaleString()}`;
+                document.getElementById('dueFeesAmount').textContent = `₹${(feeRecord.due_fees || 0).toLocaleString()}`;
+                document.getElementById('feeStatus').textContent = feeRecord.status.toUpperCase();
+                
+                const paymentInput = document.getElementById('paymentAmount');
+                paymentInput.max = feeRecord.due_fees || 0;
+                paymentInput.placeholder = `Max: ₹${(feeRecord.due_fees || 0).toLocaleString()}`;
+                
+                document.getElementById('studentFeeDetails').style.display = 'block';
+            }
+        }
+
+        function generateReceiptNumber() {
+            const date = new Date();
+            const receiptNumber = `REC${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}${String(date.getHours()).padStart(2, '0')}${String(date.getMinutes()).padStart(2, '0')}`;
+            document.getElementById('receiptNumber').value = receiptNumber;
+        }
+
+        function collectFeePayment(e) {
+            e.preventDefault();
+            
+            try {
+                const studentId = document.getElementById('studentSelect').value;
+                const paymentAmount = parseFloat(document.getElementById('paymentAmount').value);
+                const paymentMethod = document.getElementById('paymentMethod').value;
+                const receiptNumber = document.getElementById('receiptNumber').value;
+                const notes = document.getElementById('paymentNotes').value;
+
+                if (!studentId || !paymentAmount || paymentAmount <= 0) {
+                    showAlert('Please select student and enter valid payment amount', 'error');
+                    return;
+                }
+
+                // Find and update fee record
+                const recordIndex = feeRecords.findIndex(f => f.student_id === studentId);
+                if (recordIndex !== -1) {
+                    const currentRecord = feeRecords[recordIndex];
+                    
+                    // Check if payment amount is valid
+                    if (paymentAmount > currentRecord.due_fees) {
+                        showAlert(`Payment amount cannot exceed due amount of ₹${currentRecord.due_fees}`, 'error');
+                        return;
+                    }
+
+                    // Update fee record
+                    feeRecords[recordIndex].paid_fees = (currentRecord.paid_fees || 0) + paymentAmount;
+                    feeRecords[recordIndex].due_fees = (currentRecord.total_fees || 0) - feeRecords[recordIndex].paid_fees;
+                    feeRecords[recordIndex].last_payment_date = new Date().toISOString().split('T')[0];
+                    feeRecords[recordIndex].payment_method = paymentMethod;
+                    
+                    // Update status
+                    if (feeRecords[recordIndex].due_fees === 0) {
+                        feeRecords[recordIndex].status = 'paid';
+                    } else if (feeRecords[recordIndex].due_fees < 1000) {
+                        feeRecords[recordIndex].status = 'pending';
+                    }
+
+                    // Save to localStorage
+                    localStorage.setItem('feeRecords', JSON.stringify(feeRecords));
+
+                    // Create payment record
+                    const paymentRecords = JSON.parse(localStorage.getItem('paymentRecords') || '[]');
+                    paymentRecords.push({
+                        id: Date.now(),
+                        student_id: studentId,
+                        amount: paymentAmount,
+                        method: paymentMethod,
+                        receipt_number: receiptNumber,
+                        notes: notes,
+                        date: new Date().toISOString(),
+                        collected_by: currentUser.full_name
+                    });
+                    localStorage.setItem('paymentRecords', JSON.stringify(paymentRecords));
+
+                    showAlert(`Payment of ₹${paymentAmount.toLocaleString()} collected successfully! Receipt: ${receiptNumber}`, 'success');
+                    hideModal('collectFeeModal');
+                    
+                    // Refresh data
+                    loadDashboardData();
+                } else {
+                    showAlert('Student fee record not found', 'error');
+                }
+
+            } catch (error) {
+                console.error('Error collecting payment:', error);
+                showAlert('Error processing payment. Please try again.', 'error');
+            }
+        }
+
+        // Filter Functions
+        function filterFees() {
+            loadFeesTable();
+        }
+
+        function filterReminders() {
+            loadRemindersTable();
+        }
+
+        // Reminder Functions
+        function sendReminder(studentId) {
+            const student = allStudents.find(s => s.id === studentId);
+            const feeRecord = feeRecords.find(f => f.student_id === studentId);
+            
+            if (student && feeRecord) {
+                const message = `Dear ${student.parent_name}, your ward ${student.student_name} (Class ${student.class}) has pending fees of ₹${feeRecord.due_fees}. Please pay at the earliest. - School Management`;
+                
+                // Demo: just show alert (in real app, send SMS/email)
+                showAlert(`Reminder sent to ${student.parent_name} (${student.parent_phone})`, 'success');
+                
+                // Log reminder
+                const reminderLogs = JSON.parse(localStorage.getItem('reminderLogs') || '[]');
+                reminderLogs.push({
+                    student_id: studentId,
+                    message: message,
+                    sent_date: new Date().toISOString(),
+                    sent_by: currentUser.full_name
+                });
+                localStorage.setItem('reminderLogs', JSON.stringify(reminderLogs));
+            }
+        }
+
+        function sendBulkReminders() {
+            const pendingRecords = feeRecords.filter(record => (record.due_fees || 0) > 0);
+            let sentCount = 0;
+
+            pendingRecords.forEach(record => {
+                const student = allStudents.find(s => s.id === record.student_id);
+                if (student) {
+                    sendReminder(record.student_id);
+                    sentCount++;
+                }
+            });
+
+            if (sentCount > 0) {
+                showAlert(`Bulk reminders sent to ${sentCount} parents!`, 'success');
+            } else {
+                showAlert('No pending fees found to send reminders.', 'info');
+            }
+        }
+
+        // Report Functions
+        function generateReport() {
+            const reportType = document.getElementById('reportType').value;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+
+            const reportResults = document.getElementById('reportResults');
+            
+            // Demo report generation
+            let reportHTML = `
+                <div class="card" style="margin-top: 20px;">
+                    <h3>${reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report</h3>
+                    <p>Period: ${dateFrom} to ${dateTo}</p>
+                    <div style="margin: 20px 0;">
+            `;
+
+            if (reportType === 'daily') {
+                reportHTML += `
+                    <div class="analysis-grid">
+                        <div class="analysis-card">
+                            <h4>Today's Collection</h4>
+                            <div class="amount">₹25,000</div>
+                            <div class="detail">15 payments received</div>
+                        </div>
+                        <div class="analysis-card">
+                            <h4>Cash Payments</h4>
+                            <div class="amount">₹18,000</div>
+                            <div class="detail">72% of total</div>
+                        </div>
+                    </div>
+                `;
+            } else if (reportType === 'overdue') {
+                reportHTML += `
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr><th>Student</th><th>Class</th><th>Amount</th><th>Days</th></tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                feeRecords.filter(r => r.status === 'overdue').slice(0, 5).forEach(record => {
+                    reportHTML += `
+                        <tr>
+                            <td>${record.student_name}</td>
+                            <td>${record.class}</td>
+                            <td>₹${(record.due_fees || 0).toLocaleString()}</td>
+                            <td>15+ days</td>
+                        </tr>
+                    `;
+                });
+                
+                reportHTML += `</tbody></table></div>`;
+            } else {
+                reportHTML += `
+                    <div class="analysis-grid">
+                        <div class="analysis-card">
+                            <h4>Total Collection</h4>
+                            <div class="amount">₹${feeRecords.reduce((sum, r) => sum + (r.paid_fees || 0), 0).toLocaleString()}</div>
+                            <div class="detail">Current period</div>
+                        </div>
+                        <div class="analysis-card">
+                            <h4>Pending Amount</h4>
+                            <div class="amount">₹${feeRecords.reduce((sum, r) => sum + (r.due_fees || 0), 0).toLocaleString()}</div>
+                            <div class="detail">To be collected</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            reportHTML += `</div></div>`;
+            reportResults.innerHTML = reportHTML;
+            reportResults.style.display = 'block';
+
+            showAlert('Report generated successfully!', 'success');
+        }
+
+        function exportReport() {
+            showAlert('PDF export feature coming soon! Report data prepared for download.', 'info');
+        }
+
+        // Utility Functions
+        function showAlert(message, type) {
+            const alertSection = document.getElementById('alertSection');
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            
+            alertSection.innerHTML = '';
+            alertSection.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 5000);
+        }
+
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+                document.getElementById('studentFeeDetails').style.display = 'none';
+            }
+        }
+
+        // Auto-refresh data every 30 seconds (optional)
+        setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                calculateStatistics();
+            }
+        }, 30000);
+    </script>
+</body>
+</html>

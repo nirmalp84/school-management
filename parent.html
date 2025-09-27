@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parent Dashboard - School Management</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .welcome-section h1 {
+            color: #333;
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .welcome-section p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            transition: transform 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef5350 0%, #e53935 100%);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #ffa726 0%, #fb8c00 100%);
+        }
+
+        /* Child Cards */
+        .children-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .child-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .child-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%);
+        }
+
+        .child-card .child-name {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .child-card .child-info {
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .child-card .quick-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .child-card .stat-item {
+            text-align: center;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .child-card .stat-item .number {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #4caf50;
+        }
+
+        .child-card .stat-item .label {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 2px;
+        }
+
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .nav-tabs button {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .nav-tabs button.active {
+            background: white;
+            color: #667eea;
+            border-color: white;
+        }
+
+        .nav-tabs button:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Content Cards */
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0;
+        }
+
+        .table th, .table td {
+            padding: 15px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .table th {
+            background: #f8f9fa;
+            font-weight: 700;
+            color: #333;
+            position: sticky;
+            top: 0;
+        }
+
+        .table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Grade Badges */
+        .grade-badge {
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .grade-badge.a, .grade-badge.aplus {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+
+        .grade-badge.b, .grade-badge.bplus {
+            background: #dcedc8;
+            color: #558b2f;
+        }
+
+        .grade-badge.c, .grade-badge.cplus {
+            background: #fff3c4;
+            color: #f57c00;
+        }
+
+        .grade-badge.d {
+            background: #ffccbc;
+            color: #e64a19;
+        }
+
+        .grade-badge.f {
+            background: #ffcdd2;
+            color: #d32f2f;
+        }
+
+        /* Fee Status */
+        .fee-status {
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .fee-status.paid {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+
+        .fee-status.pending {
+            background: #fff3c4;
+            color: #f57c00;
+        }
+
+        .fee-status.overdue {
+            background: #ffcdd2;
+            color: #d32f2f;
+        }
+
+        /* Messages */
+        .message-item {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+            position: relative;
+        }
+
+        .message-item.unread {
+            background: #e3f2fd;
+            border-left-color: #2196f3;
+        }
+
+        .message-item .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .message-item .message-from {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .message-item .message-date {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .message-item .message-body {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .message-item .message-type {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        /* Academic Progress */
+        .progress-container {
+            margin: 20px 0;
+        }
+
+        .subject-progress {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .subject-progress h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            background: #e0e0e0;
+            border-radius: 10px;
+            height: 8px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%);
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.3s;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        /* Alert Messages */
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .alert-info {
+            background: #cce7ff;
+            color: #004085;
+            border: 1px solid #b3d9ff;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+
+            .nav-tabs {
+                justify-content: flex-start;
+                overflow-x: auto;
+                padding-bottom: 10px;
+            }
+
+            .children-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .child-card .quick-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="welcome-section">
+                <h1 id="welcomeMessage">Welcome, Parent!</h1>
+                <p>Track your child's academic progress and school updates</p>
+            </div>
+            <div class="header-actions">
+                <a href="index.html" class="btn btn-secondary">🏠 Home</a>
+                <button class="btn btn-danger" onclick="logout()">🚪 Logout</button>
+            </div>
+        </div>
+
+        <!-- Children Overview -->
+        <div class="children-grid" id="childrenGrid">
+            <!-- Children cards will be populated here -->
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="nav-tabs">
+            <button class="active" onclick="showTab('marks')">📊 Academic Report</button>
+            <button onclick="showTab('fees')">💰 Fee Status</button>
+            <button onclick="showTab('attendance')">📅 Attendance</button>
+            <button onclick="showTab('messages')">📧 Messages</button>
+        </div>
+
+        <!-- Alert Section -->
+        <div id="alertSection"></div>
+
+        <!-- Academic Report Tab -->
+        <div id="marks" class="tab-content">
+            <div class="card">
+                <h2>📊 Academic Performance Report</h2>
+                
+                <div id="academicProgress">
+                    <!-- Academic progress will be populated here -->
+                </div>
+
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Subject</th>
+                                <th>Test/Exam</th>
+                                <th>Marks Obtained</th>
+                                <th>Max Marks</th>
+                                <th>Percentage</th>
+                                <th>Grade</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="marksTable">
+                            <!-- Marks data will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fee Status Tab -->
+        <div id="fees" class="tab-content hidden">
+            <div class="card">
+                <h2>💰 Fee Payment Status</h2>
+                
+                <div id="feeOverview" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px;">
+                    <!-- Fee overview cards will be populated here -->
+                </div>
+
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Fee Type</th>
+                                <th>Total Amount</th>
+                                <th>Paid Amount</th>
+                                <th>Due Amount</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="feesTable">
+                            <!-- Fee data will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Tab -->
+        <div id="attendance" class="tab-content hidden">
+            <div class="card">
+                <h2>📅 Attendance Record</h2>
+                
+                <div class="alert alert-info">
+                    <strong>Note:</strong> Attendance tracking feature is coming soon! Currently showing demo data for illustration.
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin: 30px 0;">
+                    <div class="child-card">
+                        <div class="child-name">This Week</div>
+                        <div class="quick-stats">
+                            <div class="stat-item">
+                                <div class="number">5</div>
+                                <div class="label">Present</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="number">0</div>
+                                <div class="label">Absent</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="number">100%</div>
+                                <div class="label">Rate</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Messages Tab -->
+        <div id="messages" class="tab-content hidden">
+            <div class="card">
+                <h2>📧 School Messages & Notifications</h2>
+                
+                <div id="messagesContainer">
+                    <!-- Messages will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Supabase Configuration
+        const SUPABASE_URL = 'https://your-project.supabase.co'
+        const SUPABASE_ANON_KEY = 'your-anon-key'
+        const { createClient } = supabase
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+
+        // Global Variables
+        let currentUser = null;
+        let childrenData = [];
+        let marksData = [];
+        let feeData = [];
+        let messagesData = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthAndLoadData();
+        });
+
+        function checkAuthAndLoadData() {
+            const userData = localStorage.getItem('currentUser');
+            if (!userData) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            currentUser = JSON.parse(userData);
+            if (currentUser.role !== 'parent') {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            document.getElementById('welcomeMessage').textContent = `Welcome, ${currentUser.full_name}!`;
+            
+            loadDashboardData();
+        }
+
+        function loadDashboardData() {
+            try {
+                // Load demo data
+                createDemoParentData();
+                
+                // Load children data
+                const allStudents = JSON.parse(localStorage.getItem('demoStudents') || '[]');
+                childrenData = allStudents.filter(student => 
+                    student.parent_phone === currentUser.phone || 
+                    student.parent_name === currentUser.full_name
+                );
+
+                // If no children found, create demo child
+                if (childrenData.length === 0) {
+                    childrenData = [{
+                        id: 'demo-child-1',
+                        student_name: 'Aarav Patel',
+                        class: '10A',
+                        roll_number: '105',
+                        parent_name: currentUser.full_name,
+                        parent_phone: currentUser.phone || '9876543210'
+                    }];
+                }
+
+                loadChildrenCards();
+                loadMarksData();
+                loadFeeData();
+                loadMessagesData();
+                
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+            }
+        }
+
+        function createDemoParentData() {
+            // Create demo marks for parent's children
+            if (!localStorage.getItem('parentMarksData')) {
+                const demoMarks = [
+                    { student_name: 'Aarav Patel', subject: 'Mathematics', marks: 85, max_marks: 100, exam_type: 'Mid-term Exam', date: '2025-01-15', percentage: 85, grade: 'A' },
+                    { student_name: 'Aarav Patel', subject: 'Science', marks: 78, max_marks: 100, exam_type: 'Mid-term Exam', date: '2025-01-16', percentage: 78, grade: 'B+' },
+                    { student_name: 'Aarav Patel', subject: 'English', marks: 92, max_marks: 100, exam_type: 'Mid-term Exam', date: '2025-01-17', percentage: 92, grade: 'A+' },
+                    { student_name: 'Aarav Patel', subject: 'Hindi', marks: 88, max_marks: 100, exam_type: 'Mid-term Exam', date: '2025-01-18', percentage: 88, grade: 'A' },
+                    { student_name: 'Aarav Patel', subject: 'Social Science', marks: 82, max_marks: 100, exam_type: 'Mid-term Exam', date: '2025-01-19', percentage: 82, grade: 'A' },
+                    { student_name: 'Aarav Patel', subject: 'Mathematics', marks: 42, max_marks: 50, exam_type: 'Weekly Test', date: '2025-01-22', percentage: 84, grade: 'A' }
+                ];
+                localStorage.setItem('parentMarksData', JSON.stringify(demoMarks));
+            }
+
+            // Create demo messages
+            if (!localStorage.getItem('parentMessages')) {
+                const demoMessages = [
+                    {
+                        id: 1,
+                        from: 'Principal Office',
+                        subject: 'Parent-Teacher Meeting',
+                        message: 'Dear Parents, We are organizing a Parent-Teacher Meeting on January 30th, 2025. Please attend to discuss your child\'s progress.',
+                        date: '2025-01-20',
+                        type: 'announcement',
+                        read: false
+                    },
+                    {
+                        id: 2,
+                        from: 'Fee Department',
+                        subject: 'Fee Reminder',
+                        message: 'This is a gentle reminder that the monthly fee for January 2025 is due. Please make the payment by January 25th to avoid late fees.',
+                        date: '2025-01-18',
+                        type: 'fee',
+                        read: true
+                    },
+                    {
+                        id: 3,
+                        from: 'Math Teacher',
+                        subject: 'Excellent Performance',
+                        message: 'Congratulations! Your ward Aarav has scored excellent marks in the recent Mathematics test. Keep up the good work!',
+                        date: '2025-01-15',
+                        type: 'academic',
+                        read: true
+                    },
+                    {
+                        id: 4,
+                        from: 'School Office',
+                        subject: 'Sports Day Event',
+                        message: 'Our annual Sports Day is scheduled for February 15th, 2025. All students are required to participate. Please ensure your child is prepared.',
+                        date: '2025-01-10',
+                        type: 'event',
+                        read: true
+                    }
+                ];
+                localStorage.setItem('parentMessages', JSON.stringify(demoMessages));
+            }
+        }
+
+        function loadChildrenCards() {
+            const childrenGrid = document.getElementById('childrenGrid');
+            childrenGrid.innerHTML = '';
+
+            if (childrenData.length === 0) {
+                childrenGrid.innerHTML = `
+                    <div class="card">
+                        <p style="text-align: center; color: #666; padding: 40px;">
+                            No children found in your account. Please contact school administration.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            childrenData.forEach(child => {
+                // Calculate demo stats
+                const marksCount = marksData.filter(m => m.student_name === child.student_name).length;
+                const averagePercentage = calculateAveragePercentage(child.student_name);
+                const attendanceRate = 92; // Demo attendance
+
+                childrenGrid.innerHTML += `
+                    <div class="child-card">
+                        <div class="child-name">${child.student_name}</div>
+                        <div class="child-info">
+                            Class: ${child.class} | Roll No: ${child.roll_number}
+                        </div>
+                        <div class="quick-stats">
+                            <div class="stat-item">
+                                <div class="number">${averagePercentage}%</div>
+                                <div class="label">Average</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="number">${attendanceRate}%</div>
+                                <div class="label">Attendance</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="number">${marksCount}</div>
+                                <div class="label">Tests</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function loadMarksData() {
+            marksData = JSON.parse(localStorage.getItem('parentMarksData') || '[]');
+            
+            // Load academic progress
+            loadAcademicProgress();
+            
+            // Load marks table
+            const tbody = document.getElementById('marksTable');
+            tbody.innerHTML = '';
+
+            if (marksData.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #666; padding: 40px;">
+                            No marks data available yet. Results will appear here once teachers add marks.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            marksData.forEach(mark => {
+                const gradeClass = mark.grade.toLowerCase().replace('+', 'plus');
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${mark.subject}</strong></td>
+                        <td>${mark.exam_type}</td>
+                        <td>${mark.marks}</td>
+                        <td>${mark.max_marks}</td>
+                        <td>${mark.percentage}%</td>
+                        <td><span class="grade-badge ${gradeClass}">${mark.grade}</span></td>
+                        <td>${new Date(mark.date).toLocaleDateString()}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function loadAcademicProgress() {
+            const progressContainer = document.getElementById('academicProgress');
+            progressContainer.innerHTML = '';
+
+            if (marksData.length === 0) {
+                progressContainer.innerHTML = `
+                    <div class="alert alert-info">
+                        Academic progress will be shown here once your child's test results are available.
+                    </div>
+                `;
+                return;
+            }
+
+            // Group marks by subject
+            const subjectProgress = {};
+            marksData.forEach(mark => {
+                if (!subjectProgress[mark.subject]) {
+                    subjectProgress[mark.subject] = {
+                        totalMarks: 0,
+                        totalMaxMarks: 0,
+                        testCount: 0
+                    };
+                }
+                subjectProgress[mark.subject].totalMarks += mark.marks;
+                subjectProgress[mark.subject].totalMaxMarks += mark.max_marks;
+                subjectProgress[mark.subject].testCount++;
+            });
+
+            progressContainer.innerHTML = '<h3 style="margin-bottom: 20px;">Subject-wise Performance</h3>';
+
+            Object.keys(subjectProgress).forEach(subject => {
+                const data = subjectProgress[subject];
+                const percentage = ((data.totalMarks / data.totalMaxMarks) * 100).toFixed(1);
+                const grade = getGrade(percentage);
+
+                progressContainer.innerHTML += `
+                    <div class="subject-progress">
+                        <h4>${subject}</h4>
+                        <div class="progress-info">
+                            <span>${data.totalMarks}/${data.totalMaxMarks} (${percentage}%)</span>
+                            <span>Grade: ${grade}</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${percentage}%"></div>
+                        </div>
+                        <div class="progress-info">
+                            <span>${data.testCount} test(s) completed</span>
+                            <span>${percentage >= 80 ? 'Excellent' : percentage >= 60 ? 'Good' : 'Needs Improvement'}</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function loadFeeData() {
+            // Create demo fee data for parent's children
+            feeData = childrenData.map(child => ({
+                student_name: child.student_name,
+                fee_type: 'Monthly Fee',
+                total_amount: 5000,
+                paid_amount: Math.random() > 0.3 ? 5000 : 3000,
+                due_date: '2025-01-25',
+                status: Math.random() > 0.3 ? 'paid' : 'pending'
+            }));
+
+            // Add tuition fee
+            if (childrenData.length > 0) {
+                feeData.push({
+                    student_name: childrenData[0].student_name,
+                    fee_type: 'Annual Fee',
+                    total_amount: 15000,
+                    paid_amount: 15000,
+                    due_date: '2024-12-31',
+                    status: 'paid'
+                });
+            }
+
+            // Calculate due amounts
+            feeData.forEach(fee => {
+                fee.due_amount = fee.total_amount - fee.paid_amount;
+            });
+
+            // Load fee overview cards
+            loadFeeOverview();
+
+            // Load fee table
+            const tbody = document.getElementById('feesTable');
+            tbody.innerHTML = '';
+
+            feeData.forEach(fee => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${fee.student_name}</strong></td>
+                        <td>${fee.fee_type}</td>
+                        <td>₹${fee.total_amount.toLocaleString()}</td>
+                        <td>₹${fee.paid_amount.toLocaleString()}</td>
+                        <td>₹${fee.due_amount.toLocaleString()}</td>
+                        <td>${new Date(fee.due_date).toLocaleDateString()}</td>
+                        <td><span class="fee-status ${fee.status}">${fee.status.toUpperCase()}</span></td>
+                    </tr>
+                `;
+            });
+        }
+
+        function loadFeeOverview() {
+            const feeOverview = document.getElementById('feeOverview');
+            
+            const totalAmount = feeData.reduce((sum, fee) => sum + fee.total_amount, 0);
+            const paidAmount = feeData.reduce((sum, fee) => sum + fee.paid_amount, 0);
+            const dueAmount = feeData.reduce((sum, fee) => sum + fee.due_amount, 0);
+
+            feeOverview.innerHTML = `
+                <div class="child-card">
+                    <div class="child-name">Total Fees</div>
+                    <div class="child-info">Academic Year 2024-25</div>
+                    <div class="quick-stats" style="grid-template-columns: 1fr;">
+                        <div class="stat-item">
+                            <div class="number">₹${totalAmount.toLocaleString()}</div>
+                            <div class="label">Total Amount</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="child-card">
+                    <div class="child-name">Paid Amount</div>
+                    <div class="child-info">Successfully Collected</div>
+                    <div class="quick-stats" style="grid-template-columns: 1fr;">
+                        <div class="stat-item">
+                            <div class="number" style="color: #4caf50;">₹${paidAmount.toLocaleString()}</div>
+                            <div class="label">Collected</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="child-card">
+                    <div class="child-name">Due Amount</div>
+                    <div class="child-info">Pending Payment</div>
+                    <div class="quick-stats" style="grid-template-columns: 1fr;">
+                        <div class="stat-item">
+                            <div class="number" style="color: ${dueAmount > 0 ? '#f57c00' : '#4caf50'};">₹${dueAmount.toLocaleString()}</div>
+                            <div class="label">${dueAmount > 0 ? 'Pending' : 'All Clear'}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Show alert if there are pending fees
+            if (dueAmount > 0) {
+                const alertSection = document.getElementById('alertSection');
+                alertSection.innerHTML = `
+                    <div class="alert alert-warning">
+                        <strong>Fee Reminder:</strong> You have ₹${dueAmount.toLocaleString()} pending in fees. 
+                        Please make the payment at the earliest to avoid late fees.
+                    </div>
+                `;
+            }
+        }
+
+        function loadMessagesData() {
+            messagesData = JSON.parse(localStorage.getItem('parentMessages') || '[]');
+            
+            const messagesContainer = document.getElementById('messagesContainer');
+            messagesContainer.innerHTML = '';
+
+            if (messagesData.length === 0) {
+                messagesContainer.innerHTML = `
+                    <div class="alert alert-info">
+                        No messages received yet. Important school notifications will appear here.
+                    </div>
+                `;
+                return;
+            }
+
+            messagesData.forEach(message => {
+                const messageClass = message.read ? '' : 'unread';
+                messagesContainer.innerHTML += `
+                    <div class="message-item ${messageClass}">
+                        <div class="message-type">${message.type}</div>
+                        <div class="message-header">
+                            <div class="message-from">${message.from}</div>
+                            <div class="message-date">${new Date(message.date).toLocaleDateString()}</div>
+                        </div>
+                        <div class="message-body">
+                            <strong>${message.subject}</strong><br>
+                            ${message.message}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Utility Functions
+        function calculateAveragePercentage(studentName) {
+            const studentMarks = marksData.filter(m => m.student_name === studentName);
+            if (studentMarks.length === 0) return 0;
+            
+            const totalPercentage = studentMarks.reduce((sum, mark) => sum + mark.percentage, 0);
+            return Math.round(totalPercentage / studentMarks.length);
+        }
+
+        function getGrade(percentage) {
+            if (percentage >= 90) return 'A+';
+            if (percentage >= 80) return 'A';
+            if (percentage >= 70) return 'B+';
+            if (percentage >= 60) return 'B';
+            if (percentage >= 50) return 'C+';
+            if (percentage >= 40) return 'C';
+            if (percentage >= 33) return 'D';
+            return 'F';
+        }
+
+        // Tab Management
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            
+            document.getElementById(tabName).classList.remove('hidden');
+            
+            document.querySelectorAll('.nav-tabs button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Load tab-specific data
+            if (tabName === 'marks') {
+                loadMarksData();
+            } else if (tabName === 'fees') {
+                loadFeeData();
+            } else if (tabName === 'messages') {
+                loadMessagesData();
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        }
+
+        // Auto-refresh data every 30 seconds (for demo purposes)
+        setInterval(() => {
+            // In a real app, this would fetch fresh data from the server
+            console.log('Auto-refreshing parent dashboard data...');
+        }, 30000);
+    </script>
+</body>
+</html>
+                        <div class="child-name">Monthly Attendance</div>
+                        <div class="quick-stats">
+                            <div class="stat-item">
+                                <div class="number">22</div>
+                                <div class="label">Present</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="number">2</div>
+                                <div class="label">Absent</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="number">92%</div>
+                                <div class="label">Attendance</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="child-card">
